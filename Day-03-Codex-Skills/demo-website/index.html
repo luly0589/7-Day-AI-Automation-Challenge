@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Meet Origin Coffee: carefully considered coffees, roasted to bring each place into focus."
+    />
+    <meta name="theme-color" content="#f4f0e7" />
+    <title>Origin Coffee — A closer kind of coffee</title>
+    <link rel="preload" as="image" href="assets/origin-hero.jpg" fetchpriority="high" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="site-header__inner page-gutter">
+        <a class="wordmark" href="#top" aria-label="Origin Coffee home">
+          <span class="wordmark__symbol" aria-hidden="true">O<span>.</span></span>
+          <span class="wordmark__text">
+            <span class="wordmark__name">Origin</span>
+            <span class="wordmark__descriptor">Coffee, considered.</span>
+          </span>
+        </a>
+
+        <button
+          class="menu-toggle"
+          type="button"
+          aria-controls="primary-navigation"
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+        >
+          <span></span>
+          <span></span>
+        </button>
+
+        <nav class="primary-navigation" id="primary-navigation" aria-label="Main navigation">
+          <a href="#coffees">The coffees</a>
+          <a href="#story">Our point of view</a>
+          <a class="navigation-cta" href="#coffees">Find your coffee <span aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero page-gutter" id="top" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <p class="eyebrow"><span class="eyebrow__line" aria-hidden="true"></span> A small coffee with a long story</p>
+          <h1 id="hero-title">A closer kind<br />of <em>coffee.</em></h1>
+          <p class="hero__intro">
+            Thoughtful coffee begins with paying attention: to the land, the people, and the small choices that shape every cup.
+          </p>
+          <div class="hero__actions">
+            <a class="button button--dark" href="#coffees">Explore the coffees <span aria-hidden="true">↓</span></a>
+            <a class="text-link" href="#story">What we believe</a>
+          </div>
+          <p class="hero__note"><span>01 / 03</span> Roasted slowly. Shared generously.</p>
+        </div>
+
+        <figure class="hero__visual">
+          <img
+            class="hero__image"
+            src="assets/origin-hero.jpg"
+            alt="A simple coffee bag and ceramic cup on a stone table above a misty coffee-growing landscape"
+            width="1536"
+            height="1024"
+            fetchpriority="high"
+          />
+          <figcaption class="image-caption">
+            <span class="image-caption__index">FIELD NOTE&nbsp; 001</span>
+            <span>Where the day begins</span>
+          </figcaption>
+          <span class="hero__seal" aria-hidden="true">PLACE<br />OVER<br />PROCESS</span>
+        </figure>
+      </section>
+
+      <section class="intro-band" aria-label="Our approach">
+        <div class="intro-band__inner page-gutter">
+          <p class="eyebrow eyebrow--light">The Origin approach</p>
+          <p class="intro-band__statement">Good coffee is never just one thing. <span>It is a place, made tangible.</span></p>
+          <span class="intro-band__mark" aria-hidden="true">✳</span>
+        </div>
+      </section>
+
+      <section class="coffees-section page-gutter" id="coffees" aria-labelledby="coffees-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow__line" aria-hidden="true"></span> The current selection</p>
+            <h2 id="coffees-title">Three ways<br />to <em>wander.</em></h2>
+          </div>
+          <p class="section-heading__aside">A rotating collection, chosen for character and roasted to let each coffee speak in its own voice.</p>
+        </div>
+
+        <div class="coffee-list" role="list" aria-label="Featured coffees">
+          <article class="coffee-item coffee-item--featured" role="listitem">
+            <span class="coffee-item__number">01</span>
+            <div class="coffee-item__main">
+              <p class="coffee-item__origin">Guji, Ethiopia <span>·</span> Washed</p>
+              <h3>First Light</h3>
+              <p class="coffee-item__notes">Bergamot, peach, wild honey</p>
+            </div>
+            <p class="coffee-item__profile">Bright <span aria-hidden="true">/</span> Floral</p>
+          </article>
+
+          <article class="coffee-item" role="listitem">
+            <span class="coffee-item__number">02</span>
+            <div class="coffee-item__main">
+              <p class="coffee-item__origin">Huila, Colombia <span>·</span> Honey</p>
+              <h3>Soft Current</h3>
+              <p class="coffee-item__notes">Red apple, cacao nib, panela</p>
+            </div>
+            <p class="coffee-item__profile">Round <span aria-hidden="true">/</span> Sweet</p>
+          </article>
+
+          <article class="coffee-item" role="listitem">
+            <span class="coffee-item__number">03</span>
+            <div class="coffee-item__main">
+              <p class="coffee-item__origin">Cerrado, Brazil <span>·</span> Natural</p>
+              <h3>Evening Study</h3>
+              <p class="coffee-item__notes">Hazelnut, plum, dark chocolate</p>
+            </div>
+            <p class="coffee-item__profile">Deep <span aria-hidden="true">/</span> Silky</p>
+          </article>
+        </div>
+        <p class="selection-note"><span aria-hidden="true">✳</span> The selection changes with the season. The care does not.</p>
+      </section>
+
+      <section class="story-section" id="story" aria-labelledby="story-title">
+        <div class="story-section__image-wrap">
+          <img
+            class="story-section__image"
+            src="assets/origin-harvest.jpg"
+            alt="Ripe coffee cherries and green coffee beans gathered in a wooden tray at harvest"
+            width="1448"
+            height="1086"
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="story-section__image-label">A moment before the cup</span>
+        </div>
+        <div class="story-section__copy">
+          <p class="eyebrow eyebrow--light"><span class="eyebrow__line" aria-hidden="true"></span> Our point of view</p>
+          <h2 id="story-title">A little more<br />attention changes <em>everything.</em></h2>
+          <p>
+            We believe the best cup starts long before the roaster warms up. It starts by noticing what makes a coffee distinct—and making room for that character to come through.
+          </p>
+          <p>
+            Our approach is simple: choose with care, roast with intention, and share what makes each coffee worth slowing down for.
+          </p>
+          <a class="text-link text-link--light" href="#top">Back to the beginning <span aria-hidden="true">↑</span></a>
+        </div>
+      </section>
+
+      <section class="closing-note page-gutter" aria-label="A note from Origin Coffee">
+        <p class="eyebrow">A note to take with you</p>
+        <p class="closing-note__text">Make time for the <em>good part.</em></p>
+        <a class="button button--outline" href="#coffees">Meet the selection <span aria-hidden="true">↗</span></a>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__main page-gutter">
+        <a class="wordmark wordmark--footer" href="#top" aria-label="Origin Coffee, back to top">
+          <span class="wordmark__symbol" aria-hidden="true">O<span>.</span></span>
+          <span class="wordmark__text">
+            <span class="wordmark__name">Origin</span>
+            <span class="wordmark__descriptor">Coffee, considered.</span>
+          </span>
+        </a>
+        <p class="site-footer__signoff">From somewhere.<br />For right here.</p>
+        <nav class="footer-navigation" aria-label="Footer navigation">
+          <a href="#coffees">The coffees</a>
+          <a href="#story">Our point of view</a>
+          <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        </nav>
+      </div>
+      <div class="site-footer__meta page-gutter">
+        <span>© <span id="current-year">2026</span> Origin Coffee</span>
+        <span>Made with attention.</span>
+        <span>From somewhere · Everywhere</span>
+      </div>
+    </footer>
+  </body>
+</html>

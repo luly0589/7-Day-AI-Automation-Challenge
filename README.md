@@ -12,15 +12,15 @@ The main objective is to build functional automation solutions while developing 
 
 | Day | Project | Status |
 |---|---|---|
-| 01 | AI Newsletter Automation | Completed |
-| 02 | Website Scraper | Completed |
-| 03 | To Be Announced | Pending |
-| 04 | To Be Announced | Pending |
-| 05 | To Be Announced | Pending |
-| 06 | To Be Announced | Pending |
-| 07 | To Be Announced | Pending |
+| 01 | [AI Newsletter Automation](Day-01-Newsletter/README.md) | Complete |
+| 02 | [Website Scraper with Firecrawl](Day-02-Website-Scraper/README.md) | Complete |
+| 03 | [Custom Codex Skills and Origin Coffee Web Design Demo](Day-03-Codex-Skills/README.md) | Complete |
+| 04 | To Be Announced | Planned |
+| 05 | To Be Announced | Planned |
+| 06 | To Be Announced | Planned |
+| 07 | To Be Announced | Planned |
 
-**Progress: 2/7 projects completed (29%)**
+**Progress: 3/7 projects completed (43%)**
 
 ## Technologies & Tools
 
@@ -34,6 +34,7 @@ The main objective is to build functional automation solutions while developing 
 - Git & GitHub
 - Visual Studio Code
 - OpenAI Codex
+- HTML, CSS, and JavaScript
 
 ## Learning Objectives
 
@@ -63,7 +64,7 @@ API keys, credentials, authentication tokens, and sensitive environment variable
 
 ## Project Structure
 
-Each mini-project is organized in its own directory with independent documentation, source code, and configuration requirements.
+Each mini-project is organized in its own directory with independent documentation, source code, and configuration requirements. Completed projects are preserved as new days are added.
 
 ## Purpose
 
