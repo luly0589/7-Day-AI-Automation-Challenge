@@ -54,7 +54,9 @@ def load_schema(path):
 def scrape_page(url, api_key, formats=None, prompt=None, schema=None, only_main_content=False):
     """Return the complete Firecrawl response for a single page."""
     validate_url(url)
-    requested_formats = list(DEFAULT_FORMATS if formats is None else formats)
+    requested_formats: list[str | dict[str, object]] = list(
+        DEFAULT_FORMATS if formats is None else formats
+    )
     if prompt or schema is not None:
         structured = {"type": "json"}
         if prompt:
