@@ -22,21 +22,23 @@ from reportlab.platypus import (Flowable, KeepTogether, LongTable, PageBreak, Pa
 
 from .report import currency, metrics_for, number, trend_series, web_url
 
-TITLE = "E-commerce Competitive Intelligence Report"
-INK = colors.HexColor("#161A20")
-MUTED = colors.HexColor("#4E5865")
-LINE = colors.HexColor("#D9DEE5")
-PALE = colors.HexColor("#F1F4F7")
-ACCENT = colors.HexColor("#3B576F")
-SECONDARY = colors.HexColor("#8193A4")
+TITLE = "E-commerce Product Analysis"
+INK = colors.HexColor("#171717")
+MUTED = colors.HexColor("#64615C")
+LINE = colors.HexColor("#E3DDD3")
+PALE = colors.HexColor("#F7F4EE")
+ACCENT = INK
+SECONDARY = colors.HexColor("#D8C8AE")
 WIDTH = A4[0] - 92
 MISSING = "Unavailable"
 STYLES = {
-    "title": ParagraphStyle("ReportTitle", fontName="Helvetica-Bold", fontSize=28, leading=31, textColor=INK, spaceAfter=12),
-    "heading": ParagraphStyle("Section", fontName="Helvetica-Bold", fontSize=15, leading=19, textColor=INK, spaceBefore=13, spaceAfter=8, keepWithNext=True),
+    "title": ParagraphStyle("ReportTitle", fontName="Helvetica-Bold", fontSize=30, leading=34, textColor=INK, spaceAfter=16),
+    "heading": ParagraphStyle("Section", fontName="Helvetica-Bold", fontSize=14, leading=18, textColor=INK, spaceBefore=18, spaceAfter=10, keepWithNext=True),
     "body": ParagraphStyle("Body", fontName="Helvetica", fontSize=10, leading=15, textColor=INK, spaceAfter=8),
     "small": ParagraphStyle("Small", fontName="Helvetica", fontSize=8, leading=11, textColor=MUTED),
     "table": ParagraphStyle("Table", fontName="Helvetica", fontSize=8.5, leading=12, textColor=INK, alignment=TA_LEFT),
+    "kpi_label": ParagraphStyle("KpiLabel", fontName="Helvetica", fontSize=8, leading=11, textColor=MUTED),
+    "kpi_value": ParagraphStyle("KpiValue", fontName="Helvetica-Bold", fontSize=19, leading=24, textColor=INK),
 }
 
 
@@ -124,6 +126,7 @@ class BarChart(Flowable):
         self.rows, self.legend = rows, legend
         self.width = WIDTH - 12
         self.height = 35 + len(rows) * (33 if len(legend) == 2 else 20)
+        self.spaceAfter = 12
 
     def draw(self):
         canvas = self.canv
@@ -153,11 +156,14 @@ class BarChart(Flowable):
 
 
 class TrendChart(Flowable):
-    width = WIDTH - 12
-    height = 105
+    """Reserve the complete drawing area so Platypus can paginate trends safely."""
 
     def __init__(self, points):
         super().__init__()
+        # Flowable initializes instance dimensions to zero, overriding class attributes.
+        self.width = WIDTH - 12
+        self.height = 120
+        self.spaceAfter = 12
         self.points = points
 
     def draw(self):
@@ -165,13 +171,17 @@ class TrendChart(Flowable):
         low, high = min(value for _, value in self.points), max(value for _, value in self.points)
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(MUTED)
-        canvas.drawString(0, 90, f"{high:,.2f}")
+        canvas.drawString(0, 96, f"{high:,.2f}")
         if low != high:
-            canvas.drawString(0, 24, f"{low:,.2f}")
-        canvas.drawString(65, 6, self.points[0][0][:10])
-        canvas.drawRightString(self.width, 6, self.points[-1][0][:10])
-        coords = [(65 + index * (self.width - 65) / (len(self.points) - 1),
-                   57 if high == low else 24 + (value - low) / (high - low) * 66)
+            canvas.drawString(0, 30, f"{low:,.2f}")
+        left, right = 75, self.width - 30
+        canvas.drawString(left, 9, self.points[0][0][:10])
+        canvas.drawRightString(right, 9, self.points[-1][0][:10])
+        canvas.setStrokeColor(LINE)
+        canvas.setLineWidth(.5)
+        canvas.line(left, 27, right, 27)
+        coords = [(left + index * (right - left) / (len(self.points) - 1),
+                   63 if high == low else 30 + (value - low) / (high - low) * 66)
                   for index, (_, value) in enumerate(self.points)]
         canvas.setStrokeColor(ACCENT)
         canvas.setFillColor(ACCENT)
@@ -197,10 +207,12 @@ def comparison(rows, thumbnails):
                        paragraph(f"{discount:g}%" if discount is not None else MISSING, "table")])
     table = LongTable(values, colWidths=[62, WIDTH - 313, 104, 67, 68], repeatRows=1, hAlign="LEFT", splitInRow=1)
     table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), LINE),
+        ("BACKGROUND", (0, 0), (-1, 0), SECONDARY),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, PALE]),
         ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 8),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 8), ("LINEBELOW", (0, 0), (-1, 0), .6, LINE),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+        ("LINEBELOW", (0, 0), (-1, 0), .6, SECONDARY),
+        ("LINEBELOW", (0, 1), (-1, -1), .4, LINE),
     ]))
     return table
 
@@ -224,7 +236,10 @@ def analyses(rows, history):
                  if (value := number(row.get(field))) is not None]
         if len(items) > 1:
             result.append(KeepTogether([paragraph(title, "heading"), BarChart(items, [legend])]))
-    for name, code, points in trend_series(history):
+    trends = trend_series(history)
+    if trends and result and len(rows) > 1:
+        result.extend([PageBreak(), paragraph("Price history", "heading")])
+    for name, code, points in trends:
         result.append(KeepTogether([paragraph(f"Price history | {name} ({code})", "heading"),
                                     TrendChart(points)]))
     return result
@@ -244,13 +259,18 @@ def generate_pdf(rows, history, *, demo=False, image_loader=product_image):
     story = [paragraph(f"{'DEMO DATA | ' if demo else ''}GENERATED {date.upper()} (UTC)", "small"),
              Spacer(1, 12), paragraph(TITLE, "title"), paragraph("Executive summary", "heading"),
              paragraph(intro)]
-    kpis = [paragraph(label + "\n" + formatted(value, pattern), "table")
+    kpis = [[paragraph(label, "kpi_label"), Spacer(1, 5),
+             paragraph(formatted(value, pattern), "kpi_value")]
             for label, value, pattern in metrics_for(rows)]
-    metrics = Table([kpis[:3], kpis[3:]], colWidths=[(WIDTH - 12) / 3] * 3, hAlign="LEFT")
+    metrics = Table([kpis[:3], kpis[3:]], colWidths=[WIDTH / 3] * 3, hAlign="LEFT")
     metrics.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PALE),
                                  ("BOX", (0, 0), (-1, -1), .5, LINE),
                                  ("INNERGRID", (0, 0), (-1, -1), .5, LINE),
-                                 ("TOPPADDING", (0, 0), (-1, -1), 9), ("BOTTOMPADDING", (0, 0), (-1, -1), 9)]))
+                                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                 ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                                 ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                                 ("TOPPADDING", (0, 0), (-1, -1), 12),
+                                 ("BOTTOMPADDING", (0, 0), (-1, -1), 12)]))
     story.extend([metrics, paragraph("Product profile" if len(rows) == 1 else "Product comparison", "heading"),
                   comparison(rows, thumbnails)])
     chart_sections = analyses(rows, history)
@@ -266,16 +286,20 @@ def generate_pdf(rows, history, *, demo=False, image_loader=product_image):
     for index, row in enumerate(rows, start=1):
         url = row.get("product_url")
         label = f"P{index:02} | {row.get('extraction_date') or 'Extraction date unavailable'}"
-        link = f' - <link href="{escape(url, quote=True)}" color="#3B576F">Open source listing</link>' if web_url(url) else " - Source link unavailable"
+        link = f' - <link href="{escape(url, quote=True)}" color="#171717">Open source listing</link>' if web_url(url) else " - Source link unavailable"
         story.append(Paragraph(escape(label) + link, STYLES["small"]))
 
-    def footer(canvas, doc):
+    def page_frame(canvas, doc):
+        canvas.saveState()
+        canvas.setFillColor(PALE)
+        canvas.rect(0, 0, A4[0], A4[1], fill=1, stroke=0)
         canvas.setStrokeColor(LINE)
         canvas.line(46, 38, A4[0] - 46, 38)
         canvas.setFillColor(MUTED)
         canvas.setFont("Helvetica", 8)
         canvas.drawString(46, 24, "DEMO DATA | E-commerce intelligence" if demo else "E-commerce intelligence")
         canvas.drawRightString(A4[0] - 46, 24, f"Page {doc.page}")
+        canvas.restoreState()
 
-    document.build(story, onFirstPage=footer, onLaterPages=footer)
+    document.build(story, onFirstPage=page_frame, onLaterPages=page_frame)
     return output.getvalue()

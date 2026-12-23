@@ -1,0 +1,97 @@
+[
+  {
+    "url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+    "response": {
+      "success": true,
+      "data": {
+        "markdown": "# A Light in the Attic\n\n\u00a351.77\n\n",
+        "metadata": {
+          "statusCode": 200
+        },
+        "json": {
+          "product_name": "A Light in the Attic",
+          "currency": "GBP",
+          "current_price": 51.77,
+          "rating": null,
+          "main_image_url": "https://books.toscrape.com/media/cache/fe/72/fe72f0532301ec28892ae79a629a293c.jpg"
+        }
+      }
+    }
+  },
+  {
+    "url": "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+    "response": {
+      "success": true,
+      "data": {
+        "markdown": "# Tipping the Velvet\n\n\u00a353.74\n\n",
+        "metadata": {
+          "statusCode": 200
+        },
+        "json": {
+          "product_name": "Tipping the Velvet",
+          "currency": null,
+          "current_price": 53.74,
+          "rating": null,
+          "main_image_url": "https://books.toscrape.com/media/cache/08/e9/08e94f3731d7d6b760dfbfbc02ca5c62.jpg"
+        }
+      }
+    }
+  },
+  {
+    "url": "https://books.toscrape.com/catalogue/soumission_998/index.html",
+    "response": {
+      "success": true,
+      "data": {
+        "markdown": "# Soumission\n\n\u00a350.10\n\n",
+        "metadata": {
+          "statusCode": 200
+        },
+        "json": {
+          "product_name": "Soumission",
+          "currency": "GBP",
+          "current_price": 50.1,
+          "rating": null,
+          "main_image_url": "https://books.toscrape.com/media/cache/ee/cf/eecfe998905e455df12064dba399c075.jpg"
+        }
+      }
+    }
+  },
+  {
+    "url": "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+    "response": {
+      "success": true,
+      "data": {
+        "markdown": "# Sharp Objects\n\n\u00a347.82\n\n",
+        "metadata": {
+          "statusCode": 200
+        },
+        "json": {
+          "product_name": "Sharp Objects",
+          "currency": "GBP",
+          "current_price": 47.82,
+          "rating": null,
+          "main_image_url": "https://books.toscrape.com/media/cache/c0/59/c05972805aa7201171b8fc71a5b00292.jpg"
+        }
+      }
+    }
+  },
+  {
+    "url": "https://books.toscrape.com/catalogue/sapiens-a-brief-history-of-humankind_996/index.html",
+    "response": {
+      "success": true,
+      "data": {
+        "markdown": "# Sapiens: A Brief History of Humankind\n\n\u00a354.23\n\n",
+        "metadata": {
+          "statusCode": 200
+        },
+        "json": {
+          "product_name": "Sapiens: A Brief History of Humankind",
+          "currency": "\u00a3",
+          "current_price": 54.23,
+          "rating": null,
+          "main_image_url": "https://books.toscrape.com/media/cache/ce/5f/ce5f052c65cc963cf4422be096e915c9.jpg"
+        }
+      }
+    }
+  }
+]

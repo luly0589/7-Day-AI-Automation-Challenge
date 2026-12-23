@@ -4,6 +4,7 @@ const form = $('form');
 let selectedSheet = '';
 let activeProductJob = '';
 let savedReportJob = null;
+let googleConnected = false;
 
 async function api(path, options) {
   const response = await fetch(path, options);
@@ -33,6 +34,7 @@ $('demo').addEventListener('change', showMode);
 
 async function refreshConfig() {
   const config = await api('/api/config');
+  googleConnected = config.google_connected;
   $('google-state').textContent = config.google_connected ? 'Google account connected for this session.' : config.google_configured ? 'Connect your Google account to access spreadsheets.' : 'Add Google OAuth credentials to .env before connecting.';
   if (!config.notion_configured) $('notion-id').innerHTML = '<option value="">Add NOTION_TOKEN to .env first</option>';
 }
@@ -145,6 +147,14 @@ function renderRows(rows, product) {
       const td = document.createElement('td');
       const url = ['url', 'product_url', 'main_image_url'].includes(key) ? safeLink(row[key]) : null;
       if (url) td.append(externalLink(url, key === 'main_image_url' ? 'View image' : 'View source'));
+      else if (product && key === 'product_description') {
+        const description = document.createElement('div');
+        description.className = 'table-description';
+        description.tabIndex = 0;
+        description.setAttribute('aria-label', 'Product description');
+        description.textContent = displayValue(row, key);
+        td.append(description);
+      }
       else td.textContent = displayValue(row, key);
       tr.append(td);
     }
@@ -156,7 +166,7 @@ async function showJob(id) {
   const job=await api(`/api/jobs/${id}`);
   savedReportJob = null;
   status(job.message, job.status);
-  $('result').hidden=!['preview','ready','exporting','complete','report_failed'].includes(job.status);
+  $('result').hidden=!['preview','ready','exporting','complete','report_failed','partial_export','export_uncertain'].includes(job.status);
   if (!$('result').hidden) {
     const product = job.rows.some(row => Object.hasOwn(row, 'product_name') && Object.hasOwn(row, 'product_url'));
     $('product-cards').hidden = !product;
@@ -173,8 +183,9 @@ async function showJob(id) {
     $('export-product').textContent='Send to Notion';
     const reportable = product && !['preview','exporting'].includes(job.status);
     savedReportJob = reportable && !job.demo ? job : null;
-    $('report-actions').hidden = !savedReportJob;
-    $('report-status').textContent = '';
+    $('generate-sheets').hidden = !product;
+    $('generate-sheets').disabled = !savedReportJob;
+    $('report-status').textContent = product && job.demo ? 'Sample reports can be downloaded. Google Sheets export requires a saved, non-demo product run.' : '';
     $('open-sheets').hidden = !job.report_url;
     if (job.report_url) $('open-sheets').href = job.report_url;
     $('pdf-link').hidden = !reportable;
@@ -193,23 +204,31 @@ $('generate-sheets').addEventListener('click', async () => {
   const job = savedReportJob;
   if (!job) return;
   const sheetId = selectedSheet || job.report_sheet_id;
-  if (!sheetId) {
+  if (!googleConnected || !sheetId) {
     $('destination').value = 'google';
     showDestination();
-    $('report-status').textContent = 'Connect Google and select or create a spreadsheet, then generate the report.';
-    $('sheet-id').focus();
+    $('report-status').textContent = !googleConnected ? 'Connect your Google account using the Google controls, then select or create a spreadsheet.' : 'Select or create a spreadsheet using the Google controls, then try again.';
+    $('google-options').scrollIntoView({behavior: 'smooth', block: 'center'});
+    if (googleConnected) $('sheet-id').focus();
     return;
   }
+  // Reserve a tab during the click so popup blockers do not reject an async open.
+  const reportTab = window.open('about:blank', '_blank');
+  if (reportTab) reportTab.opener = null;
   $('generate-sheets').disabled = true;
   $('report-status').textContent = 'Generating the Google Sheets report…';
   try {
     const result = await post(`/api/jobs/${job.id}/report`, {sheet_id: sheetId});
+    const url = safeLink(result.url);
+    if (!url || url.protocol !== 'https:' || url.hostname !== 'docs.google.com') throw new Error('The report returned an invalid Google Sheets link.');
+    if (reportTab) reportTab.location.replace(url.href);
     if (savedReportJob?.id === job.id) {
       $('open-sheets').href = result.url;
       $('open-sheets').hidden = false;
-      $('report-status').textContent = 'Google Sheets report ready.';
+      $('report-status').textContent = reportTab ? 'Report opened in a new tab.' : 'Report ready. Use the link below to open it; your browser blocked the new tab.';
     }
   } catch (error) {
+    if (reportTab) reportTab.close();
     if (savedReportJob?.id === job.id) $('report-status').textContent = error.message;
   } finally {
     $('generate-sheets').disabled = false;
@@ -235,6 +254,7 @@ async function refreshHistory() {
   const jobs=await api('/api/history'); const container=$('history');container.replaceChildren();
   if (!jobs.length) {container.textContent='No extractions yet.';return;}
   const labels = {ready: 'Ready for review', report_failed: 'Report not generated',
+                  partial_export: 'Partially exported - check destination', export_uncertain: 'Export uncertain - check destination',
                   complete: 'Complete', extracting: 'Extracting', exporting: 'Sending',
                   queued: 'Waiting', preview: 'Preparing preview', failed: 'Failed'};
   for (const job of jobs) {
@@ -261,7 +281,7 @@ form.addEventListener('submit', async event=>{
     const urls=$('product-urls').value.split(/\r?\n/).map(url=>url.trim()).filter(Boolean);
     const payload={mode,urls,url:$('url').value.trim(),prompt:$('prompt').value.trim(),formats:[...document.querySelectorAll('input[name=format]:checked')].map(input=>input.value),destination,destination_id:destination==='google'?selectedSheet:destination==='notion'?$('notion-id').value:'',mapping,demo:$('demo').checked};
     const job=await post('/api/jobs',payload);form.querySelector('.primary').disabled=true;
-    const poll=async()=>{try{const current=await showJob(job.id);await refreshHistory();if (!['complete','failed','ready'].includes(current.status)) setTimeout(poll,700);else form.querySelector('.primary').disabled=false;}catch(error){message(error.message);form.querySelector('.primary').disabled=false;}};poll();
+    const poll=async()=>{try{const current=await showJob(job.id);await refreshHistory();if (!['complete','failed','ready','report_failed','partial_export','export_uncertain'].includes(current.status)) setTimeout(poll,700);else form.querySelector('.primary').disabled=false;}catch(error){message(error.message);form.querySelector('.primary').disabled=false;}};poll();
   } catch(error) {message(error.message);}
 });
 refreshConfig().catch(error=>message(error.message));refreshHistory().catch(error=>message(error.message));

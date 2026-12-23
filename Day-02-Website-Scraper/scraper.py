@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -17,6 +18,30 @@ API_URL = "https://api.firecrawl.dev/v2/scrape"
 DEFAULT_FORMATS = ["markdown", "links", "images"]
 AVAILABLE_FORMATS = ["markdown", "html", "rawHtml", "links", "images", "screenshot", "branding", "product"]
 PROJECT_DIR = Path(__file__).resolve().parent
+TRANSIENT_HTTP = {408, 429, 500, 502, 503, 504}
+
+
+class TransientScrapeError(RuntimeError):
+    """A source-page failure that may succeed on a bounded retry."""
+
+
+def retryable(error):
+    """Classify HTTP before OSError: HTTPError inherits from URLError/OSError."""
+    cause = error.__cause__
+    if isinstance(cause, HTTPError):
+        return cause.code in TRANSIENT_HTTP
+    return isinstance(error, TransientScrapeError) or isinstance(cause, (TimeoutError, OSError))
+
+
+def with_scrape_retries(operation):
+    """Attempt an extraction at most three times; never retry destination writes."""
+    for attempt in range(3):
+        try:
+            return operation()
+        except RuntimeError as error:
+            if not retryable(error) or attempt == 2:
+                raise
+            time.sleep(0.5 * 2 ** attempt)
 
 
 def load_api_key():

@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 from .config import setting
+from .currency import normalize_currencies
 from .report import PRODUCT_COLUMNS, report_requests
 
 GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -14,6 +15,15 @@ GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
 GOOGLE_API = "https://sheets.googleapis.com/v4/spreadsheets"
 NOTION_API = "https://api.notion.com/v1"
 NOTION_VERSION = "2022-06-28"
+
+
+class PartialExportError(RuntimeError):
+    """Report confirmed writes separately from an uncertain failed write."""
+
+    def __init__(self, completed, total):
+        self.status = "partial_export" if completed else "export_uncertain"
+        super().__init__(f"Notion export stopped: {completed} of {total} rows confirmed. "
+                         "The failed row may also have been saved. Check Notion before retrying; no automatic retry was made.")
 
 
 def request_json(url, method="GET", token="", body=None, notion=False):
@@ -126,6 +136,8 @@ def notion_databases():
 
 
 def notion_export(database_id, rows, mapping):
+    if rows and "product_name" in rows[0]:
+        rows = normalize_currencies(rows)
     token = setting("NOTION_TOKEN")
     database = request_json(f"{NOTION_API}/databases/{database_id}", token=token, notion=True)
     properties = database["properties"]
@@ -159,5 +171,8 @@ def notion_export(database_id, rows, mapping):
                     props[name] = {"number": float(value)}
                 except ValueError:
                     pass
-        request_json(NOTION_API + "/pages", "POST", token, {"parent": {"database_id": database_id}, "properties": props}, notion=True)
+        try:
+            request_json(NOTION_API + "/pages", "POST", token, {"parent": {"database_id": database_id}, "properties": props}, notion=True)
+        except (RuntimeError, ValueError, OSError) as error:
+            raise PartialExportError(index, len(rows)) from error
     return database["url"]

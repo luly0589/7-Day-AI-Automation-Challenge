@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from .config import DATA_DIR
+from .currency import currency_from_markdown, normalize_currencies
 
 LOCK = threading.RLock()
 
@@ -83,11 +84,31 @@ def options(job_id):
     return json.loads(row[0]) if row else None
 
 
+def saved_rows(job):
+    """Normalize saved rows without changing the stored observations or source responses."""
+    rows = normalize_currencies(json.loads(job["rows_json"]))
+    if not any("product_name" in row and row.get("currency") is None for row in rows):
+        return rows
+
+    responses = json.loads(job["raw_json"])
+    # Product extraction stores one response per row, in the same order.
+    if not isinstance(responses, list) or len(responses) != len(rows):
+        return rows
+    for row, response in zip(rows, responses):
+        if row.get("currency") is None and row.get("product_name") and isinstance(response, dict):
+            data = response.get("data")
+            if isinstance(data, dict):
+                row["currency"] = currency_from_markdown(
+                    data.get("markdown"), row["product_name"], row.get("current_price")
+                )
+    return rows
+
+
 def product_records():
     """Read durable observations, including previews and completed legacy product jobs."""
     with connect() as db:
         records = db.execute("""
-            SELECT jobs.id, created, rows_json, options_json, exports.job_id AS published
+            SELECT jobs.id, created, rows_json, raw_json, options_json, exports.job_id AS published
             FROM jobs JOIN job_options ON jobs.id = job_options.job_id
             LEFT JOIN exports ON jobs.id = exports.job_id
             WHERE demo = 0 AND rows_json != '[]'
@@ -97,7 +118,7 @@ def product_records():
         configuration = json.loads(record["options_json"])
         if configuration.get("mode") == "product":
             output.append({"id": record["id"], "created": record["created"],
-                           "rows": json.loads(record["rows_json"]),
+                           "rows": saved_rows(record),
                            "destination": configuration.get("destination"),
                            "destination_id": configuration.get("destination_id"),
                            "published": bool(record["published"])})

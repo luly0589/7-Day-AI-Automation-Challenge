@@ -2,10 +2,15 @@
 import csv
 import io
 import unittest
+from unittest.mock import Mock
 from unittest.mock import patch
 
+
 from webapp import integrations, report, server
-from webapp.report_pdf import generate_pdf
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import Flowable, Paragraph
+
+from webapp.report_pdf import BarChart, TrendChart, WIDTH, generate_pdf
 
 
 def product(name="Desk lamp", code="USD", price=25, **fields):
@@ -14,6 +19,25 @@ def product(name="Desk lamp", code="USD", price=25, **fields):
 
 
 class ReportTests(unittest.TestCase):
+    def test_report_endpoint_handles_success_authentication_and_failure(self):
+        for error in (None, ValueError("Connect Google Sheets before exporting."), RuntimeError("Google API unavailable.")):
+            with self.subTest(error=error):
+                handler = object.__new__(server.Handler)
+                handler.path = "/api/jobs/saved/report"
+                handler.headers = {}
+                handler.payload = Mock(return_value={"sheet_id": "test"})
+                handler.respond = Mock()
+                job = {"id": "saved", "demo": False, "raw_json": "[]",
+                       "rows_json": '[{"product_name":"Lamp","product_url":"https://example.com"}]'}
+                url = "https://docs.google.com/spreadsheets/d/test/edit#gid=51001"
+                with patch.object(server.store, "get", return_value=job), patch.object(
+                    server, "publish_saved_report", return_value=url, side_effect=error
+                ) as publish:
+                    handler.do_POST()
+                self.assertEqual(handler.respond.call_args.args[0], 400 if error else 200)
+                self.assertEqual(handler.respond.call_args.args[1], {"error": str(error)} if error else {"url": url})
+                publish.assert_called_once()
+
     def test_mixed_currency_and_missing_values(self):
         rows = [product(rating=4.5), product(code="EUR", rating=None), product(price=None)]
         values, charts = report.dashboard(rows, [], 1)
@@ -117,3 +141,49 @@ class ReportTests(unittest.TestCase):
         rows = [product(name="Lamp"), product(name="Floor lamp", code="EUR", price=22)]
         pdf = generate_pdf(rows, [], demo=True, image_loader=lambda url: None)
         self.assertTrue(pdf.startswith(b"%PDF"))
+
+    def test_trend_chart_reserves_its_drawing_area(self):
+        points = [("2026-01-01", 25), ("2026-01-02", 19)]
+        for values in (points, [(date, 25) for date, _ in points]):
+            with self.subTest(points=values):
+                chart = TrendChart(values)
+                width, height = chart.wrap(WIDTH, 700)
+                self.assertGreaterEqual(width, WIDTH - 12)
+                self.assertGreaterEqual(height, 105)
+                self.assertLessEqual(width, WIDTH)
+
+    def test_pdf_paginates_charts_without_overlapping_headings(self):
+        rows = [product(name=f"Lamp {index}", asin_or_product_id=f"LAMP{index}",
+                        original_price=40, rating=4.2, review_count=12,
+                        discount_percentage=10) for index in range(4)]
+        records = [{"id": str(day), "created": f"2026-01-0{day}",
+                    "rows": [dict(row, current_price=30 - day) for row in rows]}
+                   for day in (1, 2)]
+        history = report.observations(records, {report.identity(row) for row in rows})
+        placements = []
+        original = Flowable.drawOn
+
+        def record(flowable, canvas, x, y, _sW=0):
+            is_chart = isinstance(flowable, (BarChart, TrendChart))
+            is_heading = isinstance(flowable, Paragraph) and flowable.style.name == "Section"
+            if is_chart or is_heading:
+                placements.append((canvas.getPageNumber(), x, y,
+                                   flowable.width, flowable.height, is_chart))
+            return original(flowable, canvas, x, y, _sW)
+
+        with patch.object(Flowable, "drawOn", new=record):
+            pdf = generate_pdf(rows, history, demo=True, image_loader=lambda url: None)
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        charts = [item for item in placements if item[-1]]
+        self.assertEqual(len(charts), 8)
+        self.assertGreater(len({item[0] for item in charts}), 1)
+        for index, (page, x, y, width, height, _) in enumerate(placements):
+            self.assertGreaterEqual(x, 46)
+            self.assertGreaterEqual(y, 51)
+            self.assertLessEqual(x + width, A4[0] - 46 + .01)
+            self.assertLessEqual(y + height, A4[1] - 46 + .01)
+            for other in placements[index + 1:]:
+                if page == other[0]:
+                    self.assertTrue(y + height <= other[2] + .01 or
+                                    other[2] + other[4] <= y + .01,
+                                    "Chart or heading overlaps another layout block")

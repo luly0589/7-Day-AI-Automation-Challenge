@@ -12,8 +12,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import store
 from .config import setting
+from .currency import normalize_currency
 from .extraction import extract
-from .integrations import GoogleConnection, notion_databases, notion_export
+from .integrations import GoogleConnection, PartialExportError, notion_databases, notion_export
 from .product import extract_products
 from .report import PRODUCT_COLUMNS, identity, observations
 from .security import public_url
@@ -60,6 +61,8 @@ def process(job_id, options):
             destination_url = ""
         store.update(job_id, status="complete", message="Sample data ready" if options["demo"] else "Extraction complete", destination_url=destination_url)
         LOG.info("job_complete job_id=%s destination=%s demo=%s", job_id, destination, options["demo"])
+    except PartialExportError as error:
+        store.update(job_id, status=error.status, message=str(error))
     except (ValueError, RuntimeError, KeyError, TypeError) as error:
         store.update(job_id, status="failed", message=str(error))
         LOG.warning("job_failed job_id=%s error_type=%s", job_id, type(error).__name__)
@@ -79,7 +82,7 @@ def export_product_job(job_id):
             return
         store.update(job_id, status="exporting", message="Sending verified product rows to destination")
     try:
-        rows = json.loads(job["rows_json"])
+        rows = store.saved_rows(job)
         if options["destination"] == "google":
             url = publish_saved_report(job_id, options["destination_id"], rows)
         else:
@@ -87,6 +90,8 @@ def export_product_job(job_id):
         store.mark_exported(job_id, url)
         store.update(job_id, status="complete", message="Report ready" if options["destination"] == "google"
                      else "Products sent to Notion", destination_url=url)
+    except PartialExportError as error:
+        store.update(job_id, status=error.status, message=str(error))
     except (ValueError, RuntimeError, KeyError, TypeError) as error:
         store.update(job_id, status="report_failed", message=str(error))
 
@@ -124,6 +129,8 @@ def csv_bytes(rows):
         values = []
         for _, key in columns:
             value = row.get(key)
+            if key == "currency":
+                value = normalize_currency(value)
             if isinstance(value, (dict, list)):
                 value = json.dumps(value, ensure_ascii=False)
             if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
@@ -182,7 +189,7 @@ class Handler(BaseHTTPRequestHandler):
                 job = store.get(parts[3])
                 if not job:
                     return self.respond(404, {"error": "Job not found."})
-                rows = json.loads(job["rows_json"])
+                rows = store.saved_rows(job)
                 if len(parts) == 5 and parts[4] == "csv":
                     return self.respond(200, csv_bytes(rows), "text/csv; charset=utf-8", "extraction.csv")
                 if len(parts) == 5 and parts[4] == "pdf":
@@ -230,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
                 job = store.get(self.path.split("/")[3])
                 if not job or job["demo"]:
                     raise ValueError("Choose a saved, non-demo product extraction.")
-                url = publish_saved_report(job["id"], str(data.get("sheet_id", "")).strip(), json.loads(job["rows_json"]))
+                url = publish_saved_report(job["id"], str(data.get("sheet_id", "")).strip(), store.saved_rows(job))
                 return self.respond(200, {"url": url})
             if self.path.startswith("/api/jobs/") and self.path.endswith("/export"):
                 job_id = self.path.split("/")[3]

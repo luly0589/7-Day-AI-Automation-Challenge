@@ -1,0 +1,62 @@
+[
+  {
+    "product_name": "A Light in the Attic",
+    "asin_or_product_id": "a897fe39b1053632",
+    "current_price": 51.77,
+    "original_price": null,
+    "currency": "\u00a3",
+    "rating": null,
+    "review_count": 0,
+    "discount_percentage": null,
+    "product_url": "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html",
+    "extraction_date": "2026-12-23"
+  },
+  {
+    "product_name": "Tipping the Velvet",
+    "asin_or_product_id": "90fa61229261140a",
+    "current_price": 53.74,
+    "original_price": null,
+    "currency": "GBP",
+    "rating": null,
+    "review_count": 0,
+    "discount_percentage": null,
+    "product_url": "https://books.toscrape.com/catalogue/tipping-the-velvet_999/index.html",
+    "extraction_date": "2026-12-23"
+  },
+  {
+    "product_name": "Soumission",
+    "asin_or_product_id": "6957f44c3847a760",
+    "current_price": 50.1,
+    "original_price": null,
+    "currency": "\u00a3",
+    "rating": null,
+    "review_count": 0,
+    "discount_percentage": null,
+    "product_url": "https://books.toscrape.com/catalogue/soumission_998/index.html",
+    "extraction_date": "2026-12-23"
+  },
+  {
+    "product_name": "Sharp Objects",
+    "asin_or_product_id": "e00eb4fd7b871a48",
+    "current_price": 47.82,
+    "original_price": null,
+    "currency": "GBP",
+    "rating": null,
+    "review_count": 0,
+    "discount_percentage": null,
+    "product_url": "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+    "extraction_date": "2026-12-23"
+  },
+  {
+    "product_name": "Sapiens: A Brief History of Humankind",
+    "asin_or_product_id": "4165285e1663650f",
+    "current_price": 54.23,
+    "original_price": null,
+    "currency": "\u00a3",
+    "rating": null,
+    "review_count": 0,
+    "discount_percentage": null,
+    "product_url": "https://books.toscrape.com/catalogue/sapiens-a-brief-history-of-humankind_996/index.html",
+    "extraction_date": "2026-12-23"
+  }
+]
